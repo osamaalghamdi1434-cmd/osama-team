@@ -1,0 +1,6 @@
+{
+  "name": "مركز أسامة الشخصي",
+  "description": "مساحة عمل شخصية متكاملة من 15 صفحة لدمج تعلم الإنجليزية، إنتاج سكريبتات الخرائط، توثيق الظواهر الجغرافية، وإدارة مهارات الذكاء الاصطناعي عبر Gemini API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

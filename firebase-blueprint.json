@@ -1,0 +1,255 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Minimal non-sensitive workspace metadata for the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "SavedRecord": {
+      "title": "SavedRecord",
+      "description": "A saved generated output, learning note, script card, or geographic reference card.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "section": {
+          "type": "string",
+          "enum": ["hub", "english", "scripts", "geo", "skills"]
+        },
+        "pageRoute": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "skillId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30000
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "tags": {
+          "type": "array",
+          "description": "Bounded list of up to 10 short tags."
+        },
+        "isExample": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "title",
+        "section",
+        "pageRoute",
+        "skillId",
+        "content",
+        "summary",
+        "tags",
+        "isExample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SkillDefinition": {
+      "title": "SkillDefinition",
+      "description": "A reusable prompt skill mapped to one or more generation pages.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["hub", "english", "scripts", "geo", "skills"]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "systemPrompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "forbiddenRules": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "outputFormat": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "defaultRoutes": {
+          "type": "array",
+          "description": "Up to 15 route paths where this skill is pre-selected."
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "category",
+        "description",
+        "systemPrompt",
+        "forbiddenRules",
+        "outputFormat",
+        "defaultRoutes",
+        "isDefault",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InboxNote": {
+      "title": "InboxNote",
+      "description": "A quick-capture thought or idea ready to route to any workspace section.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "category": {
+          "type": "string",
+          "enum": ["hub", "english", "scripts", "geo", "skills"]
+        },
+        "targetRoute": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "routed", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "text",
+        "category",
+        "targetRoute",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner workspace profile document."
+    },
+    "/users/{userId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/SavedRecord" },
+      "description": "Owner-isolated archive of saved learning notes, scripts, and geographic cards."
+    },
+    "/users/{userId}/skills/{skillId}": {
+      "schema": { "$ref": "#/entities/SkillDefinition" },
+      "description": "Owner-isolated library of custom prompt skills."
+    },
+    "/users/{userId}/inbox/{itemId}": {
+      "schema": { "$ref": "#/entities/InboxNote" },
+      "description": "Owner-isolated quick capture inbox notes."
+    }
+  }
+}

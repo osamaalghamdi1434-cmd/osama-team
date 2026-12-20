@@ -1,0 +1,249 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSkillId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 100 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidSection(sec) {
+      return sec in ['hub', 'english', 'scripts', 'geo', 'skills'];
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 100));
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.uid is string
+        && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string
+        && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedRecord(data, userId, recordId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'section', 'pageRoute', 'skillId',
+          'content', 'summary', 'tags', 'isExample', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'section', 'pageRoute', 'skillId',
+          'content', 'summary', 'tags', 'isExample', 'createdAt', 'updatedAt'
+        ])
+        && data.id == recordId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isValidSection(data.section)
+        && data.pageRoute is string && data.pageRoute.size() >= 1 && data.pageRoute.size() <= 80
+        && isValidSkillId(data.skillId)
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 30000
+        && data.summary is string && data.summary.size() <= 500
+        && isValidStringList(data.tags, 10)
+        && data.isExample is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSkillDefinition(data, userId, skillId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'category', 'description', 'systemPrompt',
+          'forbiddenRules', 'outputFormat', 'defaultRoutes', 'isDefault',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'category', 'description', 'systemPrompt',
+          'forbiddenRules', 'outputFormat', 'defaultRoutes', 'isDefault',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == skillId
+        && isValidSkillId(data.id)
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && isValidSection(data.category)
+        && data.description is string && data.description.size() <= 500
+        && data.systemPrompt is string && data.systemPrompt.size() >= 1 && data.systemPrompt.size() <= 8000
+        && data.forbiddenRules is string && data.forbiddenRules.size() <= 4000
+        && data.outputFormat is string && data.outputFormat.size() <= 4000
+        && isValidStringList(data.defaultRoutes, 15)
+        && data.isDefault is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInboxNote(data, userId, itemId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'text', 'category', 'targetRoute', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'text', 'category', 'targetRoute', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == itemId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 4000
+        && isValidSection(data.category)
+        && data.targetRoute is string && data.targetRoute.size() >= 1 && data.targetRoute.size() <= 80
+        && data.status in ['new', 'routed', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Owner Workspace Profile
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+
+      allow delete: if false;
+
+      // Saved Records Subcollection
+      match /records/{recordId} {
+        allow get: if isValidId(userId) && isValidId(recordId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(recordId)
+          && isValidSavedRecord(incoming(), userId, recordId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(recordId)
+          && isValidSavedRecord(incoming(), userId, recordId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'section', 'pageRoute', 'skillId', 'content', 'summary', 'tags', 'isExample', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(recordId);
+      }
+
+      // Reusable Prompt Skills Subcollection
+      match /skills/{skillId} {
+        allow get: if isValidId(userId) && isValidSkillId(skillId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidSkillId(skillId)
+          && isValidSkillDefinition(incoming(), userId, skillId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidSkillId(skillId)
+          && isValidSkillDefinition(incoming(), userId, skillId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'category', 'description', 'systemPrompt',
+              'forbiddenRules', 'outputFormat', 'defaultRoutes', 'isDefault', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidSkillId(skillId);
+      }
+
+      // Quick Capture Inbox Subcollection
+      match /inbox/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isValidInboxNote(incoming(), userId, itemId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(itemId)
+          && isValidInboxNote(incoming(), userId, itemId)
+          && existing().status != 'archived'
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (incoming().diff(existing()).affectedKeys().hasOnly(['text', 'category', 'targetRoute', 'updatedAt'])) ||
+            (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'targetRoute', 'category', 'updatedAt']))
+          );
+
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(itemId);
+      }
+    }
+  }
+}
